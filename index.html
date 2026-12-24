@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Haqiqiy Loto — Yakuniy (4–5 kishi)</title>
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --felt: #0e3f28;
+      --felt-dark: #051b11;
+      --wood: #3d2212;
+      --wood-light: #7c4b2c;
+      --gold: #f5c451;
+      --cream: #f7efe0;
+      --ink: #1b130c;
+      --crimson: #991b1b;
+    }
+    * { box-sizing: border-box; font-family: 'Georgia', 'Segoe UI', serif; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      color: var(--cream);
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(255, 224, 150, 0.16), transparent 48%),
+        radial-gradient(circle at 50% 55%, var(--felt) 0%, var(--felt-dark) 100%);
+    }
+    .app { width: 100%; max-width: 1120px; }
+
+    .table-panel {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.04), rgba(0,0,0,0.34)),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.012) 0 2px, transparent 2px 6px);
+      border: 6px solid var(--wood);
+      outline: 2px solid rgba(245, 196, 81, 0.28);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.72), inset 0 0 55px rgba(0,0,0,0.52);
+    }
+
+    h1 {
+      text-align: center;
+      color: var(--gold);
+      letter-spacing: 2px;
+      text-shadow: 0 3px 12px rgba(0,0,0,0.75);
+      margin-bottom: 14px;
+      font-size: clamp(22px, 4vw, 30px);
+    }
+
+    .lobby { max-width: 450px; margin: 36px auto; text-align: center; }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      border: 2px solid var(--wood-light);
+      background: rgba(8, 19, 13, 0.9);
+      color: var(--cream);
+      font-size: 16px;
+      text-align: center;
+    }
+    button {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, filter 0.15s;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.45);
+    }
+    button:hover:not(:disabled) { filter: brightness(1.06); }
+    button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.45); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-block { width: 100%; margin-bottom: 10px; }
+    .btn-gold { background: linear-gradient(180deg, #ffe28e, #cf9320); color: #1a1105; }
+    .btn-wood { background: linear-gradient(180deg, #835030, #462613); color: var(--cream); border: 1px solid #a66a44; }
+    .btn-red { background: linear-gradient(180deg, #dc2626, #7f1d1d); color: #fff; }
+    .hidden { display: none !important; }
+    .status { font-size: 13px; color: #e5d5b5; margin-top: 10px; min-height: 20px; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .room-badge {
+      background: linear-gradient(180deg, #2d1a0f, #180d07);
+      border: 2px solid var(--gold);
+      color: var(--gold);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      font-size: 16px;
+    }
+
+    .wallet-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .wallet-pill {
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(245,196,81,0.45);
+      border-radius: 12px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .wallet-pill strong { color: var(--gold); }
+
+    .stake-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(245,196,81,0.2);
+    }
+    .stake-bar input { width: 135px; margin-bottom: 0; padding: 8px 10px; font-size: 14px; }
+
+    .barrel-stage { display: flex; align-items: center; gap: 14px; }
+    .barrel {
+      position: relative;
+      width: 108px;
+      height: 124px;
+      border-radius: 30px / 18px;
+      background:
+        linear-gradient(90deg, #120b07 0%, #3e291c 18%, #664834 35%, #2d1e14 55%, #18100a 82%, #0a0604 100%);
+      box-shadow: 0 14px 24px rgba(0,0,0,0.75), inset 0 10px 14px rgba(255,220,170,0.2), inset 0 -12px 16px rgba(0,0,0,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #090604;
+    }
+    .barrel::before, .barrel::after {
+      content: "";
+      position: absolute;
+      left: -2px; right: -2px;
+      height: 10px;
+      background: linear-gradient(90deg, #1f1f1f, #888, #1f1f1f);
+      border-radius: 6px;
+    }
+    .barrel::before { top: 15px; }
+    .barrel::after { bottom: 15px; }
+    .barrel-plate {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fffdf7, #e4d8bf 70%, #b5a486 100%);
+      color: #14100c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      font-weight: 900;
+      border: 3px solid var(--gold);
+    }
+    .barrel.pop { animation: barrelShake 0.48s cubic-bezier(.36,.07,.19,.97); }
+    @keyframes barrelShake {
+      0% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-10deg) scale(1.07); }
+      45% { transform: rotate(9deg) scale(1.09); }
+      70% { transform: rotate(-4deg) scale(1.03); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .history {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+      max-height: 88px;
+      overflow-y: auto;
+      padding-top: 10px;
+      border-top: 1px solid rgba(245, 196, 81, 0.22);
+    }
+    .mini-barrel {
+      width: 38px;
+      height: 42px;
+      border-radius: 11px / 8px;
+      background: linear-gradient(90deg, #1b120d, #4c3526 45%, #150d09);
+      color: #fff3d1;
+      border: 1px solid rgba(245,196,81,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .players-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .player-chip {
+      background: rgba(0,0,0,0.42);
+      border: 1px solid rgba(245,196,81,0.38);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .card-selector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .count-badge {
+      background: rgba(0,0,0,0.48);
+      border: 1px solid var(--gold);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .loto-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 640px) { .loto-cards-grid { grid-template-columns: 1fr; } }
+    .loto-card {
+      position: relative;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(255,255,255,0.55), transparent 58%),
+        repeating-linear-gradient(0deg, rgba(120,85,40,0.045) 0 2px, transparent 2px 5px),
+        #f1e4c9;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 11px 12px 13px;
+      border: 3px solid var(--crimson);
+      box-shadow: 0 14px 26px rgba(0,0,0,0.6), inset 0 0 20px rgba(120, 82, 34, 0.28);
+    }
+    .loto-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: var(--crimson);
+      margin-bottom: 7px;
+      text-transform: uppercase;
+    }
+    .loto-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      border: 2.5px solid #26180f;
+      background: #26180f;
+      gap: 2px;
+    }
+    .cell {
+      position: relative;
+      aspect-ratio: 1 / 1.15;
+      background: #faf2e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(19px, 2.6vw, 30px);
+      font-weight: 900;
+      color: #1b130c;
+      user-select: none;
+    }
+    .cell.empty {
+      background:
+        linear-gradient(135deg, rgba(153,27,27,0.13) 25%, transparent 25%),
+        linear-gradient(225deg, rgba(153,27,27,0.13) 25%, transparent 25%),
+        #e5d5b5;
+      background-size: 12px 12px;
+    }
+    .cell.num { cursor: pointer; }
+    .cell.num:hover { background: #fff7d4; }
+    .cell.marked::after {
+      content: "";
+      position: absolute;
+      width: 82%;
+      height: 82%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #9a5f3b, #4e2d18 65%, #241208 100%);
+      border: 2px solid var(--gold);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.65), inset 0 2px 3px rgba(255,230,180,0.35);
+      z-index: 1;
+    }
+    .cell.marked { color: #fff6dc; text-shadow: 0 1px 2px rgba(0,0,0,0.95); }
+    .cell.marked span { position: relative; z-index: 2; }
+
+    .banner {
+      border: 2px solid var(--gold);
+      color: #fff;
+      text-align: center;
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: 900;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    .banner.line { background: linear-gradient(90deg, #78350f, #b45309, #78350f); }
+    .banner.winner { background: linear-gradient(90deg, #14532d, #16a34a, #14532d); font-size: 22px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="lobby-screen" class="table-panel lobby">
+      <h1>🎱 HAQIQIY LOTO</h1>
+      <div class="wallet-pill" style="margin-bottom:12px;">Boshlang‘ich balans: <strong id="lobbyBalance">10 000</strong></div>
+      <input type="text" id="playerName" placeholder="Ismingizni yozing" maxlength="15" />
+      <button class="btn-gold btn-block" onclick="createRoom()">Xona yaratish (Host)</button>
+      <hr style="border-color: rgba(245,196,81,0.25); margin: 14px 0;">
+      <input type="text" id="joinCode" placeholder="4 xonali xona kodi" maxlength="6" inputmode="numeric" />
+      <button class="btn-wood btn-block" onclick="joinRoom()">Xonaga qo‘shilish (maks 5 kishi)</button>
+      <button class="btn-wood btn-block" style="font-size:12px; padding:8px;" onclick="resetMyBalance()">Balansni 10 000 ga tiklash</button>
+      <div class="status" id="lobbyStatus"></div>
+    </div>
+
+    <div id="game-screen" class="hidden">
+      <div id="lineBanner" class="banner line hidden"></div>
+      <div id="winnerBanner" class="banner winner hidden"></div>
+
+      <div class="table-panel">
+        <div class="topbar">
+          <div class="room-badge" id="roomCodeDisplay">KOD: ----</div>
+
+          <div class="barrel-stage">
+            <div class="barrel" id="barrelEl">
+              <div class="barrel-plate" id="currentBall">--</div>
+            </div>
+            <div>
+              <div style="font-size:12px; color:#e5d5b5; text-transform:uppercase;">Bochka</div>
+              <div style="font-size:20px; font-weight:900; color:var(--gold);" id="drawnCount">0 / 90</div>
+              <button class="btn-wood" style="margin-top:6px; padding:6px 10px; font-size:12px;" id="soundBtn" onclick="toggleSound()">🔊 Ovoz: Yoniq</button>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div id="hostControls" class="hidden" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-gold" id="drawBtn" onclick="drawNextNumber()">Bochka chiqarish</button>
+              <button class="btn-wood" id="autoBtn" onclick="toggleAuto()">Avto: O‘chiq</button>
+              <button class="btn-red" onclick="resetGame()">Yangi raund</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="wallet-box">
+          <div class="wallet-pill">Balans: <strong id="myBalanceText">10 000</strong></div>
+          <div class="wallet-pill">Stavka: <strong id="stakeText">1 000</strong></div>
+          <div class="wallet-pill">Bank: <strong id="potText">0</strong></div>
+          <div class="wallet-pill">Holat: <strong id="roundStatusText">Kutish</strong></div>
+        </div>
+
+        <div id="hostStakeBar" class="stake-bar hidden">
+          <span>Host stavkasi:</span>
+          <input type="number" id="stakeInput" value="1000" min="100" step="100" />
+          <button class="btn-gold" id="setStakeBtn" onclick="updateStake()">Tasdiqlash</button>
+          <button class="btn-wood" onclick="resetMyBalance()">10 000 qilish</button>
+        </div>
+
+        <div class="history" id="historyList"></div>
+        <div class="players-bar" id="playersBar"></div>
+        <div class="status" id="gameStatus"></div>
+      </div>
+
+      <div class="table-panel">
+        <div class="card-selector">
+          <span>Kartalar (maks 4 ta):</span>
+          <button class="btn-wood" id="minusBtn" onclick="changeCardCount(-1)">-</button>
+          <span class="count-badge" id="cardCountText">2 ta</span>
+          <button class="btn-wood" id="plusBtn" onclick="changeCardCount(1)">+</button>
+          <button class="btn-gold" id="regenBtn" onclick="regenerateMyCards()">🔄 Kartalarni almashtirish</button>
+        </div>
+        <div class="loto-cards-grid" id="myCardsContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PREFIX = "loto-gh-final-uz-";
+    const MAX_PLAYERS = 5;
+    const BALANCE_KEY = "loto_balance_final_v1";
+    const PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" }
+        ]
+      }
+    };
+
+    let peer = null, isHost = false, myId = "", myName = "";
+    let hostConn = null, connections = [];
+
+    let players = {};
+    let stake = 1000, pot = 0, roundStarted = false;
+    let pool = [], drawnNumbers = [], lineWinner = null, winner = null, lastEvent = null;
+    let autoTimer = null, soundEnabled = true, lastAnimatedNum = null, lastSoundToken = null;
+    let myCardCount = 2, myCards = [];
+
+    const getEl = (id) => document.getElementById(id);
+    const fmt = (n) => Number(n || 0).toLocaleString("ru-RU");
+    const setStatus = (id, msg) => { if (getEl(id)) getEl(id).textContent = msg; };
+
+    function loadBalance() {
+      const saved = Number(localStorage.getItem(BALANCE_KEY));
+      if (!Number.isFinite(saved) || saved < 0) {
+        localStorage.setItem(BALANCE_KEY, "10000");
+        return 10000;
+      }
+      return saved;
+    }
+
+    function saveBalance(val) {
+      const clean = Math.max(0, Math.floor(val));
+      localStorage.setItem(BALANCE_KEY, String(clean));
+      getEl("lobbyBalance").textContent = fmt(clean);
+      getEl("myBalanceText").textContent = fmt(clean);
+      return clean;
+    }
+
+    function resetMyBalance() {
+      const bal = saveBalance(10000);
+      if (players[myId]) {
+        players[myId].balance = bal;
+        if (isHost) broadcastState();
+        else if (hostConn && hostConn.open) hostConn.send({ type: "updateBalance", balance: bal });
+      }
+      setStatus("lobbyStatus", "Balans 10 000 ga tiklandi.");
+      setStatus("gameStatus", "Balans 10 000 ga tiklandi.");
+    }
+
+    let myBalance = loadBalance();
+    getEl("lobbyBalance").textContent = fmt(myBalance);
+
+    function createPool() {
+      pool = Array.from({ length: 90 }, (_, i) => i + 1);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+    }
+
+    function numberToUzbek(num) {
+      const ones = ["", "bir", "ikki", "uch", "to‘rt", "besh", "olti", "yetti", "sakkiz", "to‘qqiz"];
+      const tens = ["", "o‘n", "yigirma", "o‘ttiz", "qirq", "ellik", "oltmish", "yetmish", "sakson", "to‘qson"];
+      if (num === 90) return "to‘qson";
+      return `${tens[Math.floor(num / 10)]} ${ones[num % 10]}`.trim();
+    }
+
+    function pickVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      return voices.find(v => v.lang.toLowerCase().startsWith("uz"))
+        || voices.find(v => v.lang.toLowerCase().startsWith("tr"))
+        || voices.find(v => v.lang.toLowerCase().startsWith("ru"))
+        || null;
+    }
+
+    function playWoodKnock() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(220, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(72, ctx.currentTime + 0.13);
+        gain.gain.setValueAtTime(0.45, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.16);
+      } catch {}
+    }
+
+    function playApplause() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const bursts = [0, 0.08, 0.17, 0.25, 0.36, 0.45, 0.56, 0.68, 0.82];
+        bursts.forEach((offset, i) => {
+          const duration = 0.06 + (i % 3) * 0.02;
+          const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let j = 0; j < data.length; j++) data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (data.length * 0.35));
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.value = 1450 + (i % 4) * 180;
+          filter.Q.value = 0.9;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + offset);
+          gain.gain.exponentialRampToValueAtTime(0.45, ctx.currentTime + offset + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + duration);
+          src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+          src.start(ctx.currentTime + offset);
+        });
+      } catch {}
+    }
+
+    function playCelebration() {
+      if (!soundEnabled) return;
+      playApplause();
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [
+          { freq: 523.25, t: 0.0, d: 0.22 },
+          { freq: 659.25, t: 0.16, d: 0.22 },
+          { freq: 783.99, t: 0.32, d: 0.26 },
+          { freq: 1046.5, t: 0.54, d: 0.65 }
+        ];
+        notes.forEach(({ freq, t, d }) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + t);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + t);
+          gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + d);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + d + 0.02);
+        });
+      } catch {}
+    }
+
+    function speakText(text) {
+      if (!soundEnabled || !("speechSynthesis" in window)) return;
+      const utter = new SpeechSynthesisUtterance(text);
+      const voice = pickVoice();
+      if (voice) { utter.voice = voice; utter.lang = voice.lang; }
+      else utter.lang = "uz-UZ";
+      utter.rate = 0.96;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakNumber(num) { speakText(`${numberToUzbek(num)}!`); }
+    if ("speechSynthesis" in window) window.speechSynthesis.onvoiceschanged = () => pickVoice();
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      getEl("soundBtn").textContent = soundEnabled ? "🔊 Ovoz: Yoniq" : "🔇 Ovoz: O‘chiq";
+    }
+
+    function triggerEventSound(eventObj) {
+      if (!eventObj || eventObj.token === lastSoundToken) return;
+      lastSoundToken = eventObj.token;
+      if (eventObj.type === "line") {
+        playApplause();
+        setTimeout(() => speakText(`${eventObj.name} birinchi qatorni yopdi!`), 450);
+      } else if (eventObj.type === "bingo") {
+        playCelebration();
+        setTimeout(() => speakText(`Tabriklaymiz! ${eventObj.name} LOTO yutdi!`), 550);
+      }
+    }
+
+    function generateLotoCard() {
+      const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
+      const used = new Set();
+      const ranges = [[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,79],[80,90]];
+      for (let r = 0; r < 3; r++) {
+        const cols = [0,1,2,3,4,5,6,7,8].sort(() => Math.random() - 0.5).slice(0, 5);
+        cols.forEach((c) => {
+          const [min, max] = ranges[c];
+          let n;
+          do { n = Math.floor(Math.random() * (max - min + 1)) + min; } while (used.has(n));
+          used.add(n); grid[r][c] = n;
+        });
+      }
+      for (let c = 0; c < 9; c++) {
+        const nums = [grid[0][c], grid[1][c], grid[2][c]].filter(v => v !== null).sort((a, b) => a - b);
+        let idx = 0;
+        for (let r = 0; r < 3; r++) if (grid[r][c] !== null) grid[r][c] = nums[idx++];
+      }
+      return { grid, marked: new Set(), lineClaimed: false };
+    }
+
+    function regenerateMyCards() {
+      if (roundStarted && !winner) {
+        setStatus("gameStatus", "Raund boshlangandan keyin kartalarni almashtirib bo‘lmaydi.");
+        return;
+      }
+      myCards = Array.from({ length: myCardCount }, () => generateLotoCard());
+      renderMyCards();
+    }
+
+    function changeCardCount(delta) {
+      if (roundStarted && !winner) return;
+      const next = myCardCount + delta;
+      if (next < 1 || next > 4) return;
+      myCardCount = next;
+      getEl("cardCountText").textContent = `${myCardCount} ta`;
+      regenerateMyCards();
+      if (isHost) { players[myId].cardsCount = myCardCount; broadcastState(); }
+      else if (hostConn && hostConn.open) hostConn.send({ type: "updateCards", count: myCardCount });
+    }
+
+    function renderMyCards() {
+      const container = getEl("myCardsContainer");
+      container.innerHTML = "";
+      myCards.forEach((card, cardIdx) => {
+        const cardDiv = document.createElement("div");
+        cardDiv.className = "loto-card";
+        cardDiv.innerHTML = `<div class="loto-card-header"><span>LOTO KARTA #${cardIdx + 1}</span><span>Tosh: ${card.marked.size} / 15</span></div>`;
+        const gridDiv = document.createElement("div");
+        gridDiv.className = "loto-grid";
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 9; c++) {
+            const val = card.grid[r][c];
+            const cell = document.createElement("div");
+            if (val === null) cell.className = "cell empty";
+            else {
+              cell.className = "cell num" + (card.marked.has(val) ? " marked" : "");
+              cell.innerHTML = `<span>${val}</span>`;
+              cell.onclick = () => toggleMark(cardIdx, val);
+            }
+            gridDiv.appendChild(cell);
+          }
+        }
+        cardDiv.appendChild(gridDiv);
+        container.appendChild(cardDiv);
+      });
+    }
+
+    function checkCardLines(card) {
+      let rows = 0;
+      for (let r = 0; r < 3; r++) {
+        const rowNums = card.grid[r].filter(v => v !== null);
+        if (rowNums.every(n => card.marked.has(n))) rows++;
+      }
+      return rows;
+    }
+
+    function toggleMark(cardIdx, num) {
+      if (winner) return;
+      if (!drawnNumbers.includes(num)) {
+        setStatus("gameStatus", `${num}-bochka hali chiqmagan.`);
+        return;
+      }
+      const card = myCards[cardIdx];
+      if (card.marked.has(num)) card.marked.delete(num);
+      else { card.marked.add(num); playWoodKnock(); }
+      renderMyCards();
+
+      if (checkCardLines(card) >= 1 && !card.lineClaimed && !lineWinner) {
+        card.lineClaimed = true;
+        sendEvent({ type: "line", id: myId, name: myName });
+      }
+      if (card.marked.size === 15) sendEvent({ type: "bingo", id: myId, name: myName });
+    }
+
+    function collectRoundStakes() {
+      pot = 0;
+      Object.keys(players).forEach((pid) => {
+        const p = players[pid];
+        if (p.balance >= stake) { p.balance -= stake; p.inRound = true; pot += stake; }
+        else p.inRound = false;
+      });
+      roundStarted = true;
+    }
+
+    function handleLineWin(pid, name) {
+      if (lineWinner || !pot) return;
+      lineWinner = name;
+      const linePrize = Math.floor(pot * 0.3);
+      pot -= linePrize;
+      if (players[pid]) players[pid].balance += linePrize;
+      lastEvent = { type: "line", name, token: Date.now() + "-line" };
+      setStatus("gameStatus", `${name} 1-qator uchun ${fmt(linePrize)} yutdi!`);
+    }
+
+    function handleBingoWin(pid, name) {
+      if (winner) return;
+      winner = name;
+      if (autoTimer) toggleAuto();
+      const prize = pot;
+      pot = 0;
+      if (players[pid]) players[pid].balance += prize;
+      lastEvent = { type: "bingo", name, token: Date.now() + "-bingo" };
+      setStatus("gameStatus", `🏆 ${name} LOTO bankidan ${fmt(prize)} yutdi!`);
+    }
+
+    function sendEvent(payload) {
+      if (isHost) {
+        if (payload.type === "line") handleLineWin(payload.id, payload.name);
+        if (payload.type === "bingo") handleBingoWin(payload.id, payload.name);
+        broadcastState();
+      } else if (hostConn && hostConn.open) hostConn.send(payload);
+    }
+
+    function updateStake() {
+      if (!isHost || roundStarted) return;
+      const val = Number(getEl("stakeInput").value);
+      if (!Number.isFinite(val) || val < 100) return setStatus("gameStatus", "Stavka kamida 100 bo‘lsin.");
+      stake = Math.floor(val);
+      broadcastState();
+      setStatus("gameStatus", `Stavka ${fmt(stake)} qilib belgilandi.`);
+    }
+
+    function createRoom() {
+      myName = getEl("playerName").value.trim() || "Host";
+      const code = Math.floor(1000 + Math.random() * 9000).toString();
+      isHost = true;
+      createPool();
+      setStatus("lobbyStatus", "Xona yaratilmoqda...");
+      peer = new Peer(PREFIX + code, PEER_CONFIG);
+
+      peer.on("open", (id) => {
+        myId = id;
+        players[myId] = { name: myName, cardsCount: myCardCount, balance: myBalance, inRound: false };
+        getEl("lobby-screen").classList.add("hidden");
+        getEl("game-screen").classList.remove("hidden");
+        getEl("hostControls").classList.remove("hidden");
+        getEl("hostStakeBar").classList.remove("hidden");
+        getEl("roomCodeDisplay").textContent = "KOD: " + code;
+        setStatus("gameStatus", "Xona tayyor! Kodni do‘stlaringizga yuboring.");
+        regenerateMyCards();
+        broadcastState();
+      });
+
+      peer.on("connection", (conn) => {
+        if (Object.keys(players).length >= MAX_PLAYERS) {
+          conn.on("open", () => { conn.send({ type: "error", message: "Xona to‘lgan (maks 5 kishi)." }); setTimeout(() => conn.close(), 500); });
+          return;
+        }
+        connections.push(conn);
+        conn.on("data", (data) => {
+          if (data.type === "join") {
+            players[conn.peer] = { name: data.name, cardsCount: data.count || 2, balance: data.balance ?? 10000, inRound: false };
+            broadcastState();
+          }
+          if (data.type === "updateCards" && players[conn.peer]) { players[conn.peer].cardsCount = data.count; broadcastState(); }
+          if (data.type === "updateBalance" && players[conn.peer]) { players[conn.peer].balance = data.balance; broadcastState(); }
+          if (data.type === "line") { handleLineWin(conn.peer, data.name); broadcastState(); }
+          if (data.type === "bingo") { handleBingoWin(conn.peer, data.name); broadcastState(); }
+        });
+        conn.on("close", () => { delete players[conn.peer]; connections = connections.filter(c => c !== conn); broadcastState(); });
+      });
+
+      peer.on("error", (err) => setStatus("lobbyStatus", "Xatolik: " + err.type));
+    }
+
+    function joinRoom() {
+      myName = getEl("playerName").value.trim() || "O‘yinchi";
+      const code = getEl("joinCode").value.trim();
+      if (!code) return setStatus("lobbyStatus", "Xona kodini kiriting.");
+      isHost = false;
+      setStatus("lobbyStatus", "Xonaga ulanilmoqda...");
+      peer = new Peer(PEER_CONFIG);
+
+      peer.on("open", (id) => {
+        myId = id;
+        hostConn = peer.connect(PREFIX + code, { reliable: true });
+        const timeout = setTimeout(() => setStatus("lobbyStatus", "Ulanish kechikmoqda. Kod va internetni tekshiring."), 9000);
+
+        hostConn.on("open", () => {
+          clearTimeout(timeout);
+          hostConn.send({ type: "join", name: myName, count: myCardCount, balance: myBalance });
+          getEl("lobby-screen").classList.add("hidden");
+          getEl("game-screen").classList.remove("hidden");
+          getEl("roomCodeDisplay").textContent = "KOD: " + code;
+          setStatus("gameStatus", "Xonaga ulandingiz!");
+          regenerateMyCards();
+        });
+        hostConn.on("data", (data) => {
+          if (data.type === "error") { alert(data.message); location.reload(); }
+          if (data.type === "state") {
+            players = data.players; stake = data.stake; pot = data.pot;
+            roundStarted = data.roundStarted; drawnNumbers = data.drawnNumbers;
+            lineWinner = data.lineWinner; winner = data.winner; lastEvent = data.lastEvent;
+            if (players[myId]) myBalance = saveBalance(players[myId].balance);
+            if (data.reset) regenerateMyCards();
+            renderBoard();
+          }
+        });
+        hostConn.on("close", () => { alert("Host xonani tark etdi."); location.reload(); });
+      });
+      peer.on("error", (err) => setStatus("lobbyStatus", "Ulanib bo‘lmadi: " + err.type));
+    }
+
+    function broadcastState(reset = false) {
+      if (players[myId]) myBalance = saveBalance(players[myId].balance);
+      renderBoard();
+      const payload = { type: "state", players, stake, pot, roundStarted, drawnNumbers, lineWinner, winner, lastEvent, reset };
+      connections.forEach(c => { if (c.open) c.send(payload); });
+    }
+
+    function drawNextNumber() {
+      if (!isHost || winner) return;
+      if (!roundStarted) {
+        if (!pool.length) createPool();
+        collectRoundStakes();
+      }
+      if (!pool.length) return;
+      drawnNumbers.push(pool.pop());
+      broadcastState();
+    }
+
+    function toggleAuto() {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; getEl("autoBtn").textContent = "Avto: O‘chiq"; }
+      else {
+        autoTimer = setInterval(() => {
+          if (winner || drawnNumbers.length >= 90) toggleAuto();
+          else drawNextNumber();
+        }, 3200);
+        getEl("autoBtn").textContent = "Avto: Yoniq (3.2s)";
+      }
+    }
+
+    function resetGame() {
+      if (!isHost) return;
+      if (autoTimer) toggleAuto();
+      createPool();
+      drawnNumbers = []; lineWinner = null; winner = null; lastEvent = null; lastSoundToken = null;
+      pot = 0; roundStarted = false; lastAnimatedNum = null;
+      Object.values(players).forEach(p => { p.inRound = false; });
+      regenerateMyCards();
+      broadcastState(true);
+    }
+
+    function renderBoard() {
+      const last = drawnNumbers.length ? drawnNumbers[drawnNumbers.length - 1] : "--";
+      getEl("currentBall").textContent = last;
+      getEl("drawnCount").textContent = `${drawnNumbers.length} / 90`;
+      getEl("stakeText").textContent = fmt(stake);
+      getEl("potText").textContent = fmt(pot);
+      getEl("myBalanceText").textContent = fmt(myBalance);
+      getEl("roundStatusText").textContent = winner ? "Tugadi" : (roundStarted ? "Jarayonda" : "Kutish");
+
+      if (getEl("stakeInput") && !roundStarted) getEl("stakeInput").value = stake;
+      if (getEl("setStakeBtn")) getEl("setStakeBtn").disabled = roundStarted;
+      if (getEl("drawBtn")) getEl("drawBtn").disabled = Boolean(winner) || drawnNumbers.length >= 90;
+
+      const locked = roundStarted && !winner;
+      getEl("minusBtn").disabled = locked;
+      getEl("plusBtn").disabled = locked;
+      getEl("regenBtn").disabled = locked;
+
+      if (last !== "--" && last !== lastAnimatedNum) {
+        lastAnimatedNum = last;
+        const barrel = getEl("barrelEl");
+        barrel.classList.remove("pop"); void barrel.offsetWidth; barrel.classList.add("pop");
+        playWoodKnock(); speakNumber(last);
+      }
+
+      getEl("historyList").innerHTML = [...drawnNumbers].reverse().map(n => `<div class="mini-barrel">${n}</div>`).join("");
+      getEl("playersBar").innerHTML = Object.values(players)
+        .map(p => `<div class="player-chip">👤 ${p.name} — <strong>${fmt(p.balance)}</strong> (${p.cardsCount} karta)</div>`)
+        .join("");
+
+      const lineEl = getEl("lineBanner");
+      if (lineWinner) { lineEl.textContent = `✨ 1-QATOR YUTUG‘I: ${lineWinner}!`; lineEl.classList.remove("hidden"); }
+      else lineEl.classList.add("hidden");
+
+      const winEl = getEl("winnerBanner");
+      if (winner) { winEl.textContent = `🏆 LOTO! G‘OLIB: ${winner}!`; winEl.classList.remove("hidden"); }
+      else winEl.classList.add("hidden");
+
+      triggerEventSound(lastEvent);
+    }
+  </script>
+</body>
+</html>
